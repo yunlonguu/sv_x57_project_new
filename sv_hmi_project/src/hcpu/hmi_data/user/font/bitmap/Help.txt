@@ -1,0 +1,421 @@
+================================================================================
+                     LVGL 字体转换工具 - EPIC 格式转换器
+================================================================================
+
+一、概述
+================================================================================
+
+本工具用于将 LVGL v8 官方字体文件转换为 SiFli EPIC 硬件兼容格式。
+
+LVGL 官方字体采用跨行连续的 MSB-first（高位优先）位流，而 EPIC A2/A4/A8
+图层要求每行从字节边界开始。本工具保持像素顺序并重新排列每行存储；对于
+EPIC 没有原生格式或目标芯片不支持的低位深，还会无损提升位深。
+
+转换内容：
+  1. 位序保持：输入、输出均为 MSB-first
+  2. 位深提升：默认将 A1/A2 提升为兼容性更好的 A4
+  3. 字节对齐：每行像素起始位置对齐到字节边界
+  4. 索引更新：重新计算 glyph_dsc 的 bitmap_index
+  5. 元数据更新：同步修改字体描述符中的 bpp
+  6. 标记添加：插入 EPIC 兼容标记和专用回调函数
+
+支持格式：
+  - 1bpp（A1 输入，默认无损提升为 A4）
+  - 2bpp（2 bits per pixel，A2 格式）
+  - 4bpp（4 bits per pixel，A4 格式）
+  - 8bpp（8 bits per pixel，A8 格式）
+
+不支持格式：
+  - 压缩字体（bitmap_format != 0）
+  - 子像素字体（subpx != LV_FONT_SUBPX_NONE）
+
+默认输出规则：
+  - A1 -> A4（0/1 映射为 0/15）
+  - A2 -> A4（0/1/2/3 映射为 0/5/10/15）
+  - A4 -> A4
+  - A8 -> A8
+
+说明：SF32LB58X 不支持 EPIC A2 输入，因此在该芯片上不要使用
+--target-bpp 2；默认提升为 A4 可以直接走硬件字体路径。
+
+================================================================================
+二、使用方法
+================================================================================
+
+基本语法：
+  python convert_font_to_epic.py <input.c> -o <output.c> [--target-bpp 2|4|8] [--force]
+
+参数说明：
+  <input.c>          LVGL 生成的输入字体文件（必需）
+  -o, --output       输出文件路径（必需）
+  --target-bpp       指定输出位深；默认按上述规则自动选择
+  --force            强制覆盖已存在的输出文件（可选）
+  -h, --help         显示帮助信息
+
+================================================================================
+三、完整示例
+================================================================================
+
+步骤 1：使用 LVGL 官方工具生成字体
+------------------------------------------
+在线工具：https://lvgl.io/tools/fontconverter
+
+或使用命令行工具：
+  npm install -g lv_font_conv
+
+  lv_font_conv \
+    --bpp 4 \
+    --size 24 \
+    --font SourceHanSansCN-Normal.ttf \
+    --range 0x20-0x7F \
+    --symbols "你好世界" \
+    --format lvgl \
+    --no-compress \
+    -o lv_font_my_font_24.c
+
+步骤 2：转换为 EPIC 格式
+------------------------------------------
+  python convert_font_to_epic.py lv_font_my_font_24.c -o lv_font_my_font_24_epic.c
+
+可选：在确认目标芯片支持 EPIC A2 时保留 A2：
+  python convert_font_to_epic.py lv_font_my_font_24.c \
+    -o lv_font_my_font_24_epic.c --target-bpp 2
+
+步骤 3：在项目中使用
+------------------------------------------
+C 代码：
+  LV_FONT_DECLARE(lv_font_my_font_24);
+
+  lv_obj_t *label = lv_label_create(lv_scr_act());
+  lv_obj_set_style_text_font(label, &lv_font_my_font_24, 0);
+
+SConscript：
+  objs = Glob('lv_font_my_font_24_epic.c')
+
+================================================================================
+四、转换前后对比
+================================================================================
+
+假设一个宽 3、高 2 的 A4 格式字符（4 bits per pixel）：
+
+转换前（LVGL 跨行连续格式）：
+  0x12, 0x34, 0x56
+  第 1 行：P1=1, P2=2, P3=3
+  第 2 行：P4=4, P5=5, P6=6
+
+转换后（EPIC 逐行字节对齐格式）：
+  0x12, 0x30, 0x45, 0x60
+  第 1 行：0x12, 0x30（低 4 位为行尾填充）
+  第 2 行：0x45, 0x60（低 4 位为行尾填充）
+
+关键变化：
+  - 每个像素仍按 MSB-first 顺序保存
+  - 每行末尾补齐到字节边界
+  - 下一行不再从前一行最后一个字节的中间开始
+
+================================================================================
+五、文件结构变化
+================================================================================
+
+转换前：
+  static const uint8_t glyph_bitmap[] = {
+      0x12, 0x34, 0x56,  // LVGL 跨行连续格式
+  };
+
+  static const lv_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
+      {.bitmap_index = 0, .box_w = 3, .box_h = 2, ...},
+      // ...
+  };
+
+  lv_font_t my_font = {
+      .get_glyph_bitmap = lv_font_get_bitmap_fmt_txt,  // 官方回调
+      // ...
+  };
+
+转换后：
+  static const uint8_t glyph_bitmap[] = {
+      /* EPIC_FONT_BITMAP_FORMAT: row_aligned_msb_first */
+      0x12, 0x30, 0x45, 0x60,  // EPIC 格式
+  };
+
+  static const lv_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
+      {.bitmap_index = 0, .box_w = 3, .box_h = 2, ...},  // 索引已更新
+      // ...
+  };
+
+  /* EPIC 专用回调函数 */
+  static const uint8_t *lv_font_get_bitmap_fmt_txt_epic(
+      const lv_font_t *font, uint32_t unicode_letter)
+  {
+      return lv_font_get_bitmap_fmt_txt(font, unicode_letter);
+  }
+
+  lv_font_t my_font = {
+      .get_glyph_bitmap = lv_font_get_bitmap_fmt_txt_epic,  // EPIC 回调
+      // ...
+  };
+
+关键变化：
+  1. 添加 EPIC 格式标记注释
+  2. 位图数据转换为逐行字节对齐的 MSB-first
+  3. 添加 EPIC 专用回调函数
+  4. 字体结构体使用新回调
+
+================================================================================
+六、技术原理
+================================================================================
+
+6.1 像素位序
+------------------------------------------
+
+MSB-first（LVGL 与 EPIC A2/A4 均使用）：
+  - 位序：bit7-6-5-4-3-2-1-0
+  - 像素顺序：P1 在高位，P2 在低位
+  - 转换时不能交换同一字节中的像素
+
+6.2 字节对齐
+------------------------------------------
+
+LVGL 官方格式：
+  - 位连续存储，可能跨字节边界
+  - 宽度为 5 的字符可能从字节中间开始
+
+EPIC 要求格式：
+  - 每行从新字节开始
+  - stride = (width * bpp + 7) // 8
+  - 确保硬件读取效率
+
+6.3 转换算法
+------------------------------------------
+
+A4 格式（4 bits per pixel）：
+  对于每行：
+    对于每个像素：
+      1. 从源数据提取 4 位像素值（MSB-first）
+      2. 按 MSB-first 写入目标行的对应位置
+      3. 两个像素组成一个字节
+
+A2 格式（2 bits per pixel）：
+  对于每行：
+    对于每个像素：
+      1. 从源数据提取 2 位像素值（MSB-first）
+      2. 按 MSB-first 写入目标行的对应位置
+      3. 四个像素组成一个字节
+
+A1 输入（1 bit per pixel）：
+  - EPIC 没有与 LVGL A1 等价的 1-bit alpha 输入
+  - 默认扩展为 A4：透明映射为 0，不透明映射为 15
+
+A8 格式（8 bits per pixel）：
+  - 每个像素已经独占一个字节，不需要增加行尾填充
+  - 数据保持不变，但仍添加 EPIC 标记和专用回调
+
+位深提升：
+  - 使用满量程线性映射：target = source * target_max / source_max
+  - A1/A2 提升为 A4 不损失原有灰度等级
+
+================================================================================
+七、错误处理
+================================================================================
+
+常见错误及解决方案：
+
+错误 1：compressed LVGL fonts are not supported
+  原因：字体使用了压缩格式
+  解决：重新生成字体，使用 --no-compress 参数
+
+错误 2：only 1bpp, 2bpp, 4bpp and 8bpp fonts are supported
+  原因：字体格式不支持
+  解决：使用 --bpp 1、2、4 或 8 生成字体
+
+错误 3：target Xbpp cannot represent source Ybpp without loss
+  原因：指定的目标位深低于源字体位深
+  解决：移除 --target-bpp，或指定不低于源字体的位深
+
+错误 4：font is already in EPIC bitmap format
+  原因：字体已经转换过
+  解决：使用原始 LVGL 字体文件
+
+错误 5：subpixel fonts are not supported
+  原因：字体使用了子像素渲染
+  解决：不使用子像素字体
+
+错误 6：expected one glyph_bitmap array
+  原因：字体文件格式不正确
+  解决：确保使用 LVGL 官方工具生成
+
+错误 7：glyph bitmap_index is X, expected Y
+  原因：字体描述符索引不连续
+  解决：重新生成字体文件
+
+================================================================================
+八、注意事项
+================================================================================
+
+1. 输入文件要求：
+   - 必须是 LVGL v8 格式的 C 文件
+   - 必须是未压缩的字体（bitmap_format = 0）
+   - 必须是 1bpp、2bpp、4bpp 或 8bpp 格式
+
+2. 输出文件：
+   - 输出文件路径不能与输入文件相同
+   - 默认不覆盖已存在的文件（使用 --force 强制覆盖）
+   - 输出文件编码为 UTF-8
+
+3. 内存影响：
+   - A4 行对齐通常只增加少量行尾填充
+   - A8 数据大小通常不变
+   - A1 -> A4 最多约增加 4 倍，A2 -> A4 最多约增加 2 倍
+
+4. 兼容性：
+   - 转换后的字体只能在 EPIC 加速路径下使用
+   - 不兼容软件渲染路径（除非回退到官方回调）
+
+5. 验证方法：
+   - 查看转换后的文件是否包含 EPIC_FONT_BITMAP_FORMAT 标记
+   - 检查是否使用 lv_font_get_bitmap_fmt_txt_epic 回调
+
+================================================================================
+九、故障排除
+================================================================================
+
+问题 1：转换后字体显示异常
+  可能原因：
+    - 字体使用了压缩
+    - 目标芯片不支持指定的输出位深
+    - EPIC 驱动未正确配置
+
+  排查步骤：
+    1. 检查转换输出中的 from Xbpp to Ybpp
+    2. 确认未使用压缩
+    3. SF32LB58X 确认输出为 4bpp 或 8bpp
+    4. 检查 EPIC 是否启用（CONFIG_BSP_USING_EPIC）
+    5. 检查字体回调函数是否正确
+
+问题 2：转换脚本报错
+  可能原因：
+    - Python 版本过低（需要 Python 3.7+）
+    - 字体文件格式不正确
+    - 文件编码问题
+
+  排查步骤：
+    1. 确认 Python 版本：python --version
+    2. 使用 LVGL 官方工具重新生成字体
+    3. 检查文件编码是否为 UTF-8
+
+问题 3：编译错误
+  可能原因：
+    - 字体文件路径不正确
+    - LVGL 配置不兼容
+    - 缺少必要的宏定义
+
+  排查步骤：
+    1. 检查 SConscript 中的文件路径
+    2. 确认 LVGL 版本为 v8
+    3. 检查 lv_conf.h 配置
+
+================================================================================
+十、高级用法
+================================================================================
+
+10.1 批量转换
+------------------------------------------
+  # Linux/macOS
+  for f in lv_font_*.c; do
+    python convert_font_to_epic.py "$f" -o "${f%.c}_epic.c"
+  done
+
+  # Windows PowerShell
+  Get-ChildItem lv_font_*.c | ForEach-Object {
+    python convert_font_to_epic.py $_.Name -o "$($_.BaseName)_epic.c"
+  }
+
+10.2 集成到构建系统
+------------------------------------------
+  # SConscript
+  import os
+
+  font_sources = Glob('lv_font_*.c')
+  epic_fonts = []
+
+  for font in font_sources:
+      epic_font = font.path.replace('.c', '_epic.c')
+      if not os.path.exists(epic_font):
+          # 自动转换字体
+          Command(epic_font, font.path,
+                  "python convert_font_to_epic.py $SOURCE -o $TARGET")
+      epic_fonts.append(epic_font)
+
+  objs = env.Object(epic_fonts)
+
+10.3 CI/CD 集成
+------------------------------------------
+  # .github/workflows/fonts.yml
+  name: Convert Fonts
+
+  on: [push, pull_request]
+
+  jobs:
+    convert:
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@v2
+        - name: Set up Python
+          uses: actions/setup-python@v2
+          with:
+            python-version: '3.9'
+        - name: Convert fonts
+          run: |
+            for f in fonts/lv_font_*.c; do
+              python tools/convert_font_to_epic.py "$f" \
+                -o "${f%.c}_epic.c" --force
+            done
+        - name: Commit changes
+          run: |
+            git config --local user.email "action@github.com"
+            git config --local user.name "GitHub Action"
+            git add fonts/*_epic.c
+            git diff --quiet && git commit -m "Auto-convert fonts to EPIC format"
+            git push
+
+================================================================================
+十一、版本历史
+================================================================================
+
+v1.1.0 (2026-07-24)
+  - 支持 A1、A2、A4、A8 输入字体
+  - 默认将 A1/A2 无损提升为 A4，兼容 SF32LB58X
+  - 支持通过 --target-bpp 选择 A2、A4 或 A8 输出
+  - 增加全位深、行对齐、灰度提升和索引更新回归测试
+
+v1.0.0 (2024-01-01)
+  - 支持 2bpp 和 4bpp 字体转换
+  - 保持 MSB-first 位序并转换为逐行字节对齐
+  - 支持字节对齐
+  - 添加 EPIC 兼容标记
+
+================================================================================
+十二、参考资源
+================================================================================
+
+LVGL 官方文档：
+  https://docs.lvgl.io/latest/en/html/overview/font.html
+
+LVGL 字体转换工具：
+  https://lvgl.io/tools/fontconverter
+
+lv_font_conv 命令行工具：
+  https://github.com/lvgl/lv_font_conv
+
+SiFli EPIC 文档：
+  参考 SDK 文档：/docs/source/en/app_note/flash_usage.md
+
+================================================================================
+十三、联系方式
+================================================================================
+
+如有问题，请联系：
+  - 技术支持：support@sifli.com
+  - GitHub Issues：https://github.com/sifli/sdk/issues
+
+================================================================================

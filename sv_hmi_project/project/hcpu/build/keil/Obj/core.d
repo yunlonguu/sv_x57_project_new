@@ -1,0 +1,27 @@
+./build/keil/obj/core.o: \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\components\drivers\usb\usbdevice\core\core.c \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\rtthread.h \
+  build_sv_board_58x_hcpu\rtconfig.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\rtdebug.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\rtdef.h \
+  E:\Software\keil_5_3_2\ARM\ARMCLANG\Bin\..\include\stdarg.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\rtlibc.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_stat.h \
+  E:\Software\keil_5_3_2\ARM\ARMCLANG\Bin\..\include\stdint.h \
+  E:\Software\keil_5_3_2\ARM\ARMCLANG\Bin\..\include\time.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_errno.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_fcntl.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_ioctl.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_dirent.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_signal.h \
+  E:\Software\keil_5_3_2\ARM\ARMCLANG\Bin\..\include\signal.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_fdset.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\rtservice.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\rtm.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\components\finsh\finsh_api.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\components\drivers\include\drivers\usb_common.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\components\drivers\include\drivers\usb_device.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\middleware\include\mem_section.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\middleware\include\section.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\middleware\include\sf_type.h \
+  E:\Software\keil_5_3_2\ARM\ARMCLANG\Bin\..\include\stdbool.h

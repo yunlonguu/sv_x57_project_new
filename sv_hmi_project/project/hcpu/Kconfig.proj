@@ -1,0 +1,81 @@
+#APP specific configuration.
+
+
+config BF0_HCPU
+    bool
+    default y
+
+config LCD_HOR_RES_MAX
+    int "LCD horizontal resolution (project override)"
+    default 800
+
+config LCD_VER_RES_MAX
+    int "LCD vertical resolution (project override)"
+    default 480
+
+config LCD_DPI
+    int "LCD DPI (project override)"
+    default 315
+
+config FRAME_BUFFER_IN_PSRAM
+    bool "Place LVGL framebuffer in PSRAM"
+    depends on BSP_USING_PSRAM
+    default n
+
+config CUSTOM_MEM_MAP
+    bool 
+	select custom_mem_map
+	default y if !SOC_SIMULATOR
+
+config SOLUTION_ALLOC_MEM
+    bool
+    default y
+
+config FREETYPE_TINY_FONT_FULL
+    bool
+    default n
+
+
+config BT_PRIVATE_HEAP_SIZE
+    int "Application Bluetooth private heap size in bytes (0 disables)"
+    depends on BLUETOOTH && BSP_USING_RTTHREAD && RT_USING_MEMHEAP && !BSP_USING_PC_SIMULATOR
+    range 0 262144
+    default 0
+    help
+        Override the SDK weak bt_mem_alloc/calloc/free interfaces in the
+        application. Use 0 for the SDK allocator, or at least 1024 bytes
+        for a private heap reserved from the system heap at initialization.
+        Requests fall back to the system heap if unavailable or exhausted.
+        All returned buffers must be released through bt_mem_free.
+
+config SV_EPIC_USE_BMEM
+    bool "Register the application bmem pool used by EPIC allocations"
+    depends on DRV_EPIC_NEW_API && PKG_USING_LITTLEVGL2RTT && !DRV_EPIC_ALLOC_USE_ANIM_HEAP
+    select USING_BLOCK_MEM
+    default n
+    help
+        EPIC render-list allocations use app_malloc(), which serves from the
+        registered block memory pool first and falls back to the system heap.
+        Enabling this registers the pool described by SV_EPIC_BMEM_CAPACITY.
+
+config SV_EPIC_BMEM_CAPACITY
+    int "Application EPIC bmem capacity in operation-sized blocks"
+    depends on SV_EPIC_USE_BMEM
+    range 1 256
+    default 96
+
+config APP_RT_USE_PSRAM_FALLBACK_HEAP
+    bool "Register a PSRAM heap as fallback for rt_malloc"
+    depends on BSP_USING_PSRAM && RT_USING_HEAP
+    default n
+    help
+        57x HPSYS SRAM is only 512KB. LVGL (v8) allocates through rt_malloc
+        (see middleware/lvgl/lv_conf_sifli.h), so the SRAM system heap can be
+        exhausted and lv_obj_create() returns NULL. Registering a PSRAM
+        memheap lets rt_malloc fall back to PSRAM when SRAM is exhausted.
+
+config APP_RT_PSRAM_HEAP_SIZE_KILOBYTES
+    int "PSRAM fallback heap size (KB)"
+    depends on APP_RT_USE_PSRAM_FALLBACK_HEAP
+    range 0 2048
+    default 1024

@@ -1,0 +1,14 @@
+from building import *
+
+cwd = GetCurrentDir()
+
+src = Glob('./*.c')
+
+path =  [cwd,
+         os.path.join(cwd, '../include'),
+         os.path.join(os.environ.get('SIFLI_SDK', ''), 'customer', 'peripherals', 'ioexpander', 'aw9523')]
+
+# 58x-style: board drivers are self-contained in this dir, no external base.
+group = DefineGroup('Drivers', src, depend = ['BSP_USING_BOARD_SV_BOARD_57X'], CPPPATH = path)
+
+Return('group')

@@ -1,0 +1,27 @@
+Import('RTT_ROOT')
+Import('rtconfig')
+from building import *
+import os
+
+cwd = GetCurrentDir()
+objs = []
+
+# =============================================
+# 主入口文件: 根据编译目标选择 acpu_main.c / acpu_ctrl.c
+#   - BF0_ACPU : 独立 ACPU 固件, 编译 acpu_main.c + 各模块源码
+#   - BF0_HCPU : 作为 HCPU 的控制器 (acpu_ctrl.c 编入 HCPU 固件),
+#                不收集模块源码, 避免与 HCPU 同名符号冲突
+# =============================================
+src = []
+if GetDepend('USING_ACPU_CTRL_FWK'):
+    if GetDepend('BF0_ACPU'):
+        # 外设处理已全部迁移至 HCPU, ACPU 仅保留 IPC 任务分发入口
+        src += Glob('acpu_main.c')
+        CPPPATH = [cwd]
+    elif GetDepend('BF0_HCPU'):
+        src = ['acpu_ctrl.c']
+        CPPPATH = [cwd]
+
+group = DefineGroup('App_acpu', src, depend = [''], CPPPATH = CPPPATH)
+
+Return('group')

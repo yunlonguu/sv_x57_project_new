@@ -1,0 +1,26 @@
+Import('RTT_ROOT')
+Import('rtconfig')
+from building import *
+import os
+
+cwd = GetCurrentDir()
+src = Glob('*.c')
+
+CPPPATH = [cwd]
+CPPPATH += [cwd + '/../common']
+CPPPATH += [cwd + '/sv_common']
+CPPPATH += [cwd + '/sv_app']
+CPPPATH += [cwd + '/sv_lcpu_user']
+CPPPATH += [cwd + '/sv_lib']
+
+group = DefineGroup('App_main', src, depend = [''], CPPPATH = CPPPATH)
+
+# 加载子模块
+# 注意: 这里必须传相对路径。传绝对路径(cwd + '/' + d)时 SCons 无法把目标文件映射到
+# variant_dir(build_*/lcpu/main), 会把 .o 生成到源码目录, 链接时则因路径编码问题报
+# "cannot find .../src/lcpu/sv_app/app_ipc.o"
+for d in ('sv_app', 'sv_lcpu_user', 'sv_lib'):
+    if os.path.isdir(os.path.join(cwd, d)):
+        group += SConscript(os.path.join(d, 'SConscript'))
+
+Return('group')

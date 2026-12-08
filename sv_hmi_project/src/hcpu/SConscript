@@ -1,0 +1,131 @@
+Import('RTT_ROOT')
+Import('rtconfig')
+from building import *
+import os
+
+cwd = GetCurrentDir()
+objs = []
+
+# =============================================
+# 显式遍历源码目录 (这些目录下的 SConscript 已删除, 直接收集 .c)
+# =============================================
+sub_src_dirs = [
+    'sv_app',
+    'sv_bsp',
+    'sv_hal/SICHE',
+    'sv_lib/common_lib',
+    'sv_lib/module_lib',
+    'sv_middleware',
+    'sv_server',
+    'sv_touch_driver',
+    'sv_lcd_driver',
+]
+
+src = Glob('*.c')
+for d in sub_src_dirs:
+    src += Glob(os.path.join(d, '*.c'))
+
+# 57x 移植阶段排除 58x 专有外设 App (GPTIM3/PB00、PB59/PAWKUP 在 57x 不存在)
+_EXCLUDE_58X = ('app_pwm.c', 'app_pulse_in.c', 'app_sleep.c',
+               'app_wifi_ap.c', 'app_wifi_sta.c', 'app_wifi_p2p_ap.c',
+               'app_jpeg.c',  # 依赖 58x jpeg_dec.h, 57x 用 LVGL 软件解码
+               'sv_gt911.c')  # 与 SDK gt911.c 重复定义 rt_tp_device_init, 用 SDK 的
+src = [f for f in src if not any(str(f).endswith(x) for x in _EXCLUDE_58X)]
+
+# =============================================
+# sv_hcpu_user: 收集根目录 + assets/ 子目录的 .c
+# =============================================
+inc = [os.path.join(cwd, 'sv_hcpu_user')]
+
+user_cwd = os.path.join(cwd, 'sv_hcpu_user')
+if os.path.isdir(user_cwd):
+    # 根目录 .c
+    for f in os.listdir(user_cwd):
+        if f.endswith('.c'):
+            src.append(os.path.join('sv_hcpu_user', f))
+
+    # assets/ 子目录 .c
+    assets_dir = os.path.join(user_cwd, 'assets')
+    if os.path.isdir(assets_dir):
+        for f in os.listdir(assets_dir):
+            if f.endswith('.c'):
+                src.append(os.path.join('sv_hcpu_user', 'assets', f))
+        inc += [assets_dir]
+
+# =============================================
+# hmi_data: 图片/字体/用户页面 等资源 .c
+# =============================================
+hmi_base = os.path.join(cwd, 'hmi_data')
+
+# hmi_data/resource/img/ (图片资源)
+resource_base = os.path.join(hmi_base, 'resource')
+if os.path.isdir(resource_base):
+    img_dir = os.path.join(resource_base, 'img')
+    if os.path.isdir(img_dir):
+        for f in os.listdir(img_dir):
+            if f.endswith('.c'):
+                src.append(os.path.join('hmi_data', 'resource', 'img', f))
+        inc += [img_dir]
+
+    # hmi_data/resource/font/ 通过独立 SConscript 处理 (.ttf -> .c 自动转换)
+    font_sc = os.path.join('hmi_data', 'resource', 'font', 'SConscript')
+    if os.path.isfile(font_sc):
+        objs += SConscript(font_sc)
+
+# hmi_data/user/ 递归收集 .c (HMI 用户页面/事件/变量, 含多级嵌套)
+# 说明: 递归扫描 user 及其所有子目录 (如 font/freetype/) 的 .c 文件,
+#       并把每个目录加入头文件搜索路径。
+user_base = os.path.join(hmi_base, 'user')
+if os.path.isdir(user_base):
+    for root, dirs, files in os.walk(user_base):
+        # freetype 内嵌矢量字体仅在 LVGL freetype 引擎开启时参与编译。
+        # 引擎关闭时 lvsf_font.h 不提供 LVSF_FREETYPE_FONT_REGISTER 宏,
+        # 直接编译该字体 .c 会报错, 故按配置门控跳过。
+        if (not GetDepend('LV_USING_FREETYPE_ENGINE')) and \
+           ('freetype' in os.path.relpath(root, user_base).split(os.sep)):
+            continue
+        for f in files:
+            if f.endswith('.c'):
+                src.append(os.path.relpath(os.path.join(root, f), cwd))
+        inc += [root]
+
+# =============================================
+# ble_pan / ble_user: BT PAN 投屏 (独立 SConscript)
+# =============================================
+ble_user_sc = os.path.join('sv_app', 'ble', 'ble_pan', 'ble_user', 'SConscript')
+if os.path.isfile(os.path.join(cwd, ble_user_sc)):
+    objs += SConscript(ble_user_sc)
+
+# =============================================
+# 头文件搜索路径
+# =============================================
+CPPPATH = [cwd]
+CPPPATH += [cwd + '/../common']
+CPPPATH += [cwd + '/sv_hcpu_user']
+CPPPATH += [cwd + '/sv_bsp']
+CPPPATH += [cwd + '/sv_hal']
+CPPPATH += [cwd + '/sv_hal/SICHE']
+CPPPATH += [cwd + '/sv_server']
+CPPPATH += [cwd + '/sv_middleware']
+CPPPATH += [cwd + '/sv_app']
+# sv_common: 公共头文件已按用途拆到子目录 (common/ 基础定义, sever_common/ Server层配置,
+#           bsp_common/ hal_common/ 预留), 需把 sv_common 及其所有子目录都加入搜索路径
+CPPPATH += [cwd + '/sv_common']
+sv_common_dir = os.path.join(cwd, 'sv_common')
+if os.path.isdir(sv_common_dir):
+    for sub in sorted(os.listdir(sv_common_dir)):
+        if os.path.isdir(os.path.join(sv_common_dir, sub)):
+            CPPPATH += [os.path.join(sv_common_dir, sub)]
+CPPPATH += [cwd + '/sv_lib/common_lib']
+CPPPATH += [cwd + '/sv_lib/module_lib']
+CPPPATH += [cwd + '/sv_touch_driver']
+CPPPATH += [cwd + '/sv_lcd_driver']
+CPPPATH += [cwd + '/sv_app/ble/ble_pan/ble_user']
+CPPPATH += [cwd + '/sv_app/ble/ble_pan/common']
+CPPPATH += [cwd + '/sv_app/ble/ble_pan/ota_app/proc/comm']
+CPPPATH += inc
+
+group = DefineGroup('App_main', src, depend = [''], CPPPATH = CPPPATH)
+objs = objs + group
+
+Return('objs')

@@ -1,0 +1,27 @@
+=== Font Description / 字库描述 ===
+Font / 字体: Poppins Black
+Source / 源文件: D:/SV_DISPLAY_TOOL/DEMO/DEMO-V8.3.11/src\assets\fonts\Poppins-Black.ttf
+Size / 字号: 16 px
+BPP / 位深: 4
+Format / 格式: LVGL C Source (.c) / LVGL C 源码 (.c)
+Compression / 压缩: None / 无
+LVGL Version / LVGL 版本: 8.3
+
+--- Character Set / 字符集 ---
+Unicode ranges / Unicode 范围: U+0020-U+007E
+Input characters / 输入字符数: 21087
+Unique glyphs / 唯一字形数: 95
+
+--- Size Statistics / 大小统计 ---
+Original bitmap / 原始位图: 9.35 KB
+Compressed bitmap / 压缩位图: 4.69 KB
+Bitmap compression / 位图压缩率: 49.88%
+Output file size / 输出文件大小: 45.15 KB
+Overall compression / 总体压缩率: -195.34%
+
+--- Font Metrics / 字体度量 ---
+Ascent / 上升高度: 15
+Descent / 下降高度: -4
+Line height / 行高: 23
+Max glyph size / 最大字形尺寸: 18 x 18
+Kerning / 字距调整: enabled / 启用 (0 pairs / 对)

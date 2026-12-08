@@ -1,0 +1,1 @@
+RT_CONSOLEBUF_SIZE (defined at D:/work/personal/SICHE/006_/sfv.25_sdk/sv_sdk-2.5/sv_sdk-2.5/rtos/rtthread/src/Kconfig:328) was assigned the value '128' but got the value ''. Check these unsatisfied dependencies: RT_USING_CONSOLE (=n). 

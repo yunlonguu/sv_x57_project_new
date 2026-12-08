@@ -1,0 +1,13 @@
+Import('RTT_ROOT')
+Import('rtconfig')
+from building import *
+import os
+
+cwd = GetCurrentDir()
+objs = []
+inc = [cwd]
+
+src = Glob('*.c')
+objs += DefineGroup('sv_lcpu_user', src, depend = [''], CPPPATH = inc)
+
+Return('objs')

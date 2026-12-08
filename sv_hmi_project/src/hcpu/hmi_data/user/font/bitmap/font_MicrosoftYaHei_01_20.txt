@@ -1,0 +1,27 @@
+=== Font Description / 字库描述 ===
+Font / 字体: Microsoft YaHei Regular
+Source / 源文件: D:/SV_DISPLAY_TOOL/DEMO/DEMO-V8.3.11/src\assets\fonts\MicrosoftYaHei_01.ttf
+Size / 字号: 20 px
+BPP / 位深: 4
+Format / 格式: LVGL C Source (.c) / LVGL C 源码 (.c)
+Compression / 压缩: None / 无
+LVGL Version / LVGL 版本: 8.3
+
+--- Character Set / 字符集 ---
+Unicode ranges / Unicode 范围: U+002E, U+0030-U+0039
+Input characters / 输入字符数: 12
+Unique glyphs / 唯一字形数: 11
+
+--- Size Statistics / 大小统计 ---
+Original bitmap / 原始位图: 1.49 KB
+Compressed bitmap / 压缩位图: 764.00 B
+Bitmap compression / 位图压缩率: 49.87%
+Output file size / 输出文件大小: 9.60 KB
+Overall compression / 总体压缩率: -341.43%
+
+--- Font Metrics / 字体度量 ---
+Ascent / 上升高度: 15
+Descent / 下降高度: 0
+Line height / 行高: 28
+Max glyph size / 最大字形尺寸: 12 x 15
+Kerning / 字距调整: enabled / 启用 (0 pairs / 对)

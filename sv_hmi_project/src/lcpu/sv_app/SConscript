@@ -1,0 +1,14 @@
+Import('RTT_ROOT')
+Import('rtconfig')
+from building import *
+import os
+
+cwd = GetCurrentDir()
+objs = []
+inc = [cwd]
+inc += [cwd + '/../sv_common']
+
+src = Glob('*.c')
+objs += DefineGroup('sv_app', src, depend = [''], CPPPATH = inc)
+
+Return('objs')

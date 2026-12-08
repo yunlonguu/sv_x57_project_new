@@ -1,0 +1,8 @@
+#ifndef FONT_FONT_POPPINS_U002DBLACK_16_H
+#define FONT_FONT_POPPINS_U002DBLACK_16_H
+
+#include "lvgl.h"
+
+LV_FONT_DECLARE(font_Poppins_u002dBlack_16);
+
+#endif /* FONT_FONT_POPPINS_U002DBLACK_16_H */

@@ -1,0 +1,16 @@
+config BF0_LCPU
+    bool
+    default y
+
+# 57x GCC 无 ROM sym 文件: 让 SDK drivers/hal/SConscript 跳过 ROM 链接
+config LCPU_ROM_DISABLED
+    bool
+    default y
+    
+config LCPU_ROM
+    bool
+    default y
+    
+config CUSTOM_MEM_MAP
+    bool 
+    default y

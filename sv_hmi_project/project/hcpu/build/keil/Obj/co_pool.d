@@ -1,0 +1,30 @@
+./build/keil/obj/co_pool.o: \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\customer\peripherals\wifi\aic8800d40\platform\utils\src\co_pool.c \
+  E:\Software\keil_5_3_2\ARM\ARMCLANG\Bin\..\include\stddef.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\customer\peripherals\wifi\aic8800d40\platform\utils\inc\co_pool.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\customer\peripherals\wifi\aic8800d40\platform\inc\aic_plat_types.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\customer\peripherals\wifi\aic8800d40\platform\hal\plat_port.h \
+  build_sv_board_58x_hcpu\rtconfig.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\customer\peripherals\wifi\aic8800d40\config\aic8800_config.h \
+  E:\Software\keil_5_3_2\ARM\ARMCLANG\Bin\..\include\stdbool.h \
+  E:\Software\keil_5_3_2\ARM\ARMCLANG\Bin\..\include\stdint.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\customer\peripherals\wifi\aic8800d40\platform\utils\inc\dbg_assert.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\components\utilities\ulog\ulog.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\rtthread.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\rtdebug.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\rtdef.h \
+  E:\Software\keil_5_3_2\ARM\ARMCLANG\Bin\..\include\stdarg.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\rtlibc.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_stat.h \
+  E:\Software\keil_5_3_2\ARM\ARMCLANG\Bin\..\include\time.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_errno.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_fcntl.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_ioctl.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_dirent.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_signal.h \
+  E:\Software\keil_5_3_2\ARM\ARMCLANG\Bin\..\include\signal.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\libc\libc_fdset.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\rtservice.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\include\rtm.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\components\finsh\finsh_api.h \
+  ..\..\..\..\..\..\..\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\components\utilities\ulog\ulog_def.h

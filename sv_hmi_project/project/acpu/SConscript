@@ -1,0 +1,10 @@
+import os
+from building import *
+
+# ACPU 子工程: 直接使用 SDK 原生实现 (middleware/acpu_ctrl/acpu_main.c + EPIC/VGLite),
+# 不再编入项目内 src/acpu 的同名 fork, 与优化版保持一致
+Import('SIFLI_SDK')
+objs = SConscript(os.path.join(SIFLI_SDK, 'SConscript'),
+                  variant_dir='sifli_sdk', duplicate=0)
+
+Return('objs')

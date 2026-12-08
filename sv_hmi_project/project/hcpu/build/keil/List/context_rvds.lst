@@ -1,0 +1,874 @@
+
+
+
+ARM Macro Assembler    Page 1 
+
+
+    1 00000000         #       1                "..\\..\\..\\..\\..\\..\\..\\sf
+v.25_sdk\\sv_sdk-2.5\\sv_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\cont
+ext_rvds.S"
+    1 00000000         #       1                "<built-in>" 1
+    1 00000000         #       1                "..\\..\\..\\..\\..\\..\\..\\sf
+v.25_sdk\\sv_sdk-2.5\\sv_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\cont
+ext_rvds.S" 2
+    1 00000000         ;
+    2 00000000         #       15               "..\\..\\..\\..\\..\\..\\..\\sf
+v.25_sdk\\sv_sdk-2.5\\sv_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\cont
+ext_rvds.S"
+   15 00000000         ;
+   16 00000000         
+   17 00000000         
+   18 00000000         ;
+   19 00000000         
+   20 00000000 E000ED08 
+                       SCB_VTOR
+                               EQU              0xE000ED08  ; Vector Table Offs
+                                                            et Register
+   21 00000000 E000ED04 
+                       NVIC_INT_CTRL
+                               EQU              0xE000ED04  ; interrupt control
+                                                             state register
+   22 00000000 E000ED20 
+                       NVIC_SYSPRI2
+                               EQU              0xE000ED20  ; system priority r
+                                                            egister (2)
+   23 00000000 00FF0000 
+                       NVIC_PENDSV_PRI
+                               EQU              0x00FF0000  ; PendSV priority v
+                                                            alue (lowest)
+   24 00000000 10000000 
+                       NVIC_PENDSVSET
+                               EQU              0x10000000  ; value to trigger 
+                                                            PendSV exception
+   25 00000000         
+   26 00000000                 AREA             |.text|, CODE, READONLY, ALIGN=
+2
+   27 00000000                 THUMB
+   28 00000000                 REQUIRE8
+   29 00000000                 PRESERVE8
+   30 00000000         
+   31 00000000                 IMPORT           rt_thread_switch_interrupt_flag
+   32 00000000                 IMPORT           rt_interrupt_from_thread
+   33 00000000                 IMPORT           rt_interrupt_to_thread
+   34 00000000         
+   35 00000000                 IF               :DEF:SECURITY_PENDSV
+   38                          ENDIF
+   39 00000000         
+   40 00000000         ;
+   41 00000000         
+   42 00000000         
+   43 00000000         rt_hw_interrupt_disable
+                               PROC
+   44 00000000                 EXPORT           rt_hw_interrupt_disable [WEAK]
+   45 00000000 F3EF 8010       MRS              r0, PRIMASK
+   46 00000004 B672            CPSID            I
+   47 00000006 4770            BX               LR
+
+
+
+ARM Macro Assembler    Page 2 
+
+
+   48 00000008                 ENDP
+   49 00000008         
+   50 00000008         ;
+   51 00000008         
+   52 00000008         
+   53 00000008         rt_hw_interrupt_enable
+                               PROC
+   54 00000008                 EXPORT           rt_hw_interrupt_enable [WEAK]
+   55 00000008 F380 8810       MSR              PRIMASK, r0
+   56 0000000C 4770            BX               LR
+   57 0000000E                 ENDP
+   58 0000000E         
+   59 0000000E         ;
+   60 0000000E         
+   61 0000000E         
+   62 0000000E         
+   63 0000000E         
+   64 0000000E         rt_hw_context_switch_interrupt
+   65 0000000E                 EXPORT           rt_hw_context_switch_interrupt 
+[WEAK]
+   66 0000000E         rt_hw_context_switch
+                               PROC
+   67 0000000E                 EXPORT           rt_hw_context_switch [WEAK]
+   68 0000000E         
+   69 0000000E BF40            SEV
+   70 00000010         
+   71 00000010         ; set rt_thread_switch_interrupt_flag to 1
+   72 00000010 4A6F            LDR              r2, =rt_thread_switch_interrupt
+_flag
+   73 00000012 6813            LDR              r3, [r2]
+   74 00000014 2B01            CMP              r3, #1
+   75 00000016 D004            BEQ              _reswitch
+   76 00000018 F04F 0301       MOV              r3, #1
+   77 0000001C 6013            STR              r3, [r2]
+   78 0000001E         
+   79 0000001E 4A6D            LDR              r2, =rt_interrupt_from_thread ;
+                                                             set rt_interrupt_f
+                                                            rom_thread
+   80 00000020 6010            STR              r0, [r2]
+   81 00000022         
+   82 00000022         _reswitch
+   83 00000022 4A6D            LDR              r2, =rt_interrupt_to_thread ; s
+                                                            et rt_interrupt_to_
+                                                            thread
+   84 00000024 6011            STR              r1, [r2]
+   85 00000026         
+   86 00000026 486D            LDR              r0, =NVIC_INT_CTRL ; trigger th
+                                                            e PendSV exception 
+                                                            (causes context swi
+                                                            tch)
+   87 00000028 F04F 5180       LDR              r1, =NVIC_PENDSVSET
+   88 0000002C 6001            STR              r1, [r0]
+   89 0000002E 4770            BX               LR
+   90 00000030                 ENDP
+   91 00000030         
+   92 00000030         ; r0 --> switch from thread stack
+   93 00000030         ; r1 --> switch to thread stack
+   94 00000030         ; psr, pc, lr, r12, r3, r2, r1, r0 are pushed into [from
+                       ] stack
+
+
+
+ARM Macro Assembler    Page 3 
+
+
+   95 00000030         PendSV_Handler
+                               PROC
+   96 00000030                 EXPORT           PendSV_Handler
+   97 00000030         
+   98 00000030         ; disable interrupt to protect context switch
+   99 00000030 F3EF 8210       MRS              r2, PRIMASK
+  100 00000034 B672            CPSID            I
+  101 00000036         
+  102 00000036                 IF               :DEF:SECURITY_PENDSV
+  116                          ENDIF
+  117 00000036         
+  118 00000036         thread_switch_next
+  119 00000036         ; get rt_thread_switch_interrupt_flag
+  120 00000036 4866            LDR              r0, =rt_thread_switch_interrupt
+_flag
+  121 00000038 6801            LDR              r1, [r0]
+  122 0000003A B389            CBZ              r1, pendsv_exit ; pendsv alread
+                                                            y handled
+  123 0000003C         
+  124 0000003C         ; clear rt_thread_switch_interrupt_flag to 0
+  125 0000003C F04F 0100       MOV              r1, #0x00
+  126 00000040 6001            STR              r1, [r0]
+  127 00000042         
+  128 00000042 4864            LDR              r0, =rt_interrupt_from_thread
+  129 00000044 6801            LDR              r1, [r0]
+  130 00000046 B1B1            CBZ              r1, switch_to_thread ; skip reg
+                                                            ister save at the f
+                                                            irst time
+  131 00000048         
+  132 00000048 F3EF 8109       MRS              r1, psp     ; get from thread s
+                                                            tack pointer
+  133 0000004C         
+  134 0000004C                 IF               {FPU} != "SoftVFP"
+  135 0000004C F01E 0F10       TST              lr, #0x10   ; if(!EXC_RETURN[4]
+                                                            )
+  136 00000050 BF08 ED21 
+              8B10             VSTMFDEQ         r1!, {d8 - d15} ; push FPU regi
+                                                            ster s16~s31
+  137 00000056                 ENDIF
+  138 00000056         
+  139 00000056 E921 0FF0       STMFD            r1!, {r4 - r11} ; push r4 - r11
+                                                             register
+  140 0000005A         
+  141 0000005A F3EF 840B       MRS              r4, psplim  ; r4 = psplim
+  142 0000005E F841 4D04       STMFD            r1!, {r4}   ; push psplim
+  143 00000062         
+  144 00000062                 IF               {FPU} != "SoftVFP"
+  145 00000062 F04F 0400       MOV              r4, #0x00   ; flag = 0
+  146 00000066         
+  147 00000066 F01E 0F10       TST              lr, #0x10   ; if(!EXC_RETURN[4]
+                                                            )
+  148 0000006A BF08 2401       MOVEQ            r4, #0x01   ; flag = 1
+  149 0000006E         
+  150 0000006E F841 4D04       STMFD            r1!, {r4}   ; push flag
+  151 00000072                 ENDIF
+  152 00000072         
+  153 00000072 6800            LDR              r0, [r0]
+  154 00000074 6001            STR              r1, [r0]    ; update from threa
+                                                            d stack pointer
+
+
+
+ARM Macro Assembler    Page 4 
+
+
+  155 00000076         
+  156 00000076         switch_to_thread
+  157 00000076 4958            LDR              r1, =rt_interrupt_to_thread
+  158 00000078 6809            LDR              r1, [r1]
+  159 0000007A 6809            LDR              r1, [r1]    ; load thread stack
+                                                             pointer
+  160 0000007C         
+  161 0000007C                 IF               {FPU} != "SoftVFP"
+  162 0000007C C908            LDMFD            r1!, {r3}   ; pop flag
+  163 0000007E                 ENDIF
+  164 0000007E         
+  165 0000007E C910            LDMFD            r1!, {r4}   ; pop psplim
+  166 00000080 F384 880B       MSR              psplim, r4  ; psplim = r4
+  167 00000084         
+  168 00000084 E8B1 0FF0       LDMFD            r1!, {r4 - r11} ; pop r4 - r11 
+                                                            register
+  169 00000088         
+  170 00000088                 IF               {FPU} != "SoftVFP"
+  171 00000088 2B00            CMP              r3, #0      ; if(flag_r3 != 0)
+  172 0000008A BF18 ECB1 
+              8B10             VLDMFDNE         r1!, {d8 - d15} ; pop FPU regis
+                                                            ter s16~s31
+  173 00000090                 ENDIF
+  174 00000090         
+  175 00000090 F381 8809       MSR              psp, r1     ; update stack poin
+                                                            ter
+  176 00000094         
+  177 00000094                 IF               {FPU} != "SoftVFP"
+  178 00000094 F04E 0E10       ORR              lr, lr, #0x10 ; lr |= (1 << 4),
+                                                             clean FPCA.
+  179 00000098 2B00            CMP              r3, #0      ; if(flag_r3 != 0)
+  180 0000009A BF18 F02E 
+              0E10             BICNE            lr, lr, #0x10 ; lr &= ~(1 << 4)
+                                                            , set FPCA.
+  181 000000A0                 ENDIF
+  182 000000A0         
+  183 000000A0         pendsv_exit
+  184 000000A0         ; restore interrupt
+  185 000000A0 F382 8810       MSR              PRIMASK, r2
+  186 000000A4         
+  187 000000A4 F04E 0E04       ORR              lr, lr, #0x04
+  188 000000A8 4770            BX               lr
+  189 000000AA                 ENDP
+  190 000000AA         
+  191 000000AA         rt_hw_cfg_pendsv_pri
+                               PROC
+  192 000000AA                 EXPORT           rt_hw_cfg_pendsv_pri [WEAK]
+  193 000000AA         ; set the PendSV exception priority
+  194 000000AA 484D            LDR              r0, =NVIC_SYSPRI2
+  195 000000AC F44F 017F       LDR              r1, =NVIC_PENDSV_PRI
+  196 000000B0 F8D0 2000       LDR.W            r2, [r0,#0x00] ; read
+  197 000000B4 EA41 0102       ORR              r1,r1,r2    ; modify
+  198 000000B8 6001            STR              r1, [r0]    ; write-back
+  199 000000BA 4770            BX               lr
+  200 000000BC                 ENDP
+  201 000000BC         
+  202 000000BC         ;
+  203 000000BC         
+  204 000000BC         
+
+
+
+ARM Macro Assembler    Page 5 
+
+
+  205 000000BC         
+  206 000000BC         
+  207 000000BC         rt_hw_context_switch_to
+                               PROC
+  208 000000BC                 EXPORT           rt_hw_context_switch_to [WEAK]
+  209 000000BC         ; set to thread
+  210 000000BC 4946            LDR              r1, =rt_interrupt_to_thread
+  211 000000BE 6008            STR              r0, [r1]
+  212 000000C0         
+  213 000000C0                 IF               {FPU} != "SoftVFP"
+  214 000000C0         ; CLEAR CONTROL.FPCA
+  215 000000C0 F3EF 8214       MRS              r2, CONTROL ; read
+  216 000000C4 F022 0204       BIC              r2, #0x04   ; modify
+  217 000000C8 F382 8814       MSR              CONTROL, r2 ; write-back
+  218 000000CC                 ENDIF
+  219 000000CC         
+  220 000000CC         ; set from thread to 0
+  221 000000CC 4941            LDR              r1, =rt_interrupt_from_thread
+  222 000000CE F04F 0000       MOV              r0, #0x0
+  223 000000D2 6008            STR              r0, [r1]
+  224 000000D4         
+  225 000000D4         ; set interrupt flag to 1
+  226 000000D4 493E            LDR              r1, =rt_thread_switch_interrupt
+_flag
+  227 000000D6 F04F 0001       MOV              r0, #1
+  228 000000DA 6008            STR              r0, [r1]
+  229 000000DC         
+  230 000000DC         ; set the PendSV exception priority
+  231 000000DC 4840            LDR              r0, =NVIC_SYSPRI2
+  232 000000DE F44F 017F       LDR              r1, =NVIC_PENDSV_PRI
+  233 000000E2 F8D0 2000       LDR.W            r2, [r0,#0x00] ; read
+  234 000000E6 EA41 0102       ORR              r1,r1,r2    ; modify
+  235 000000EA 6001            STR              r1, [r0]    ; write-back
+  236 000000EC         
+  237 000000EC         ; trigger the PendSV exception (causes context switch)
+  238 000000EC 483B            LDR              r0, =NVIC_INT_CTRL
+  239 000000EE F04F 5180       LDR              r1, =NVIC_PENDSVSET
+  240 000000F2 6001            STR              r1, [r0]
+  241 000000F4         
+  242 000000F4         ; restore MSP
+  243 000000F4 483B            LDR              r0, =SCB_VTOR
+  244 000000F6 6800            LDR              r0, [r0]
+  245 000000F8 6800            LDR              r0, [r0]
+  246 000000FA F380 8808       MSR              msp, r0
+  247 000000FE         
+  248 000000FE         ; enable interrupts at processor level
+  249 000000FE B661            CPSIE            F
+  250 00000100 B662            CPSIE            I
+  251 00000102         
+  252 00000102         ; never reach here!
+  253 00000102                 ENDP
+  254 00000102         
+  255 00000102         ; compatible with old version
+  256 00000102         rt_hw_interrupt_thread_switch
+                               PROC
+  257 00000102                 EXPORT           rt_hw_interrupt_thread_switch [
+WEAK]
+  258 00000102 4770            BX               lr
+  259 00000104                 ENDP
+
+
+
+ARM Macro Assembler    Page 6 
+
+
+  260 00000104         
+  261 00000104                 EXPORT           rt_hw_cpu_idle [WEAK]
+  262 00000104         rt_hw_cpu_idle
+                               PROC
+  263 00000104 BF20            WFE
+  264 00000106 4770            BX               lr
+  265 00000108                 ENDP
+  266 00000108         
+  267 00000108                 IMPORT           rt_hw_hard_fault_exception
+  268 00000108                 EXPORT           HardFault_Handler
+  269 00000108         HardFault_Handler
+                               PROC
+  270 00000108         
+  271 00000108         ; get current context
+  272 00000108 F01E 0F04       TST              lr, #0x04   ; if(!EXC_RETURN[2]
+                                                            )
+  273 0000010C BF0C            ITE              EQ
+  274 0000010E F3EF 8008       MRSEQ            r0, msp     ; [2]=0 ==> Z=1, ge
+                                                            t fault context fro
+                                                            m handler.
+  275 00000112 F3EF 8009       MRSNE            r0, psp     ; [2]=1 ==> Z=0, ge
+                                                            t fault context fro
+                                                            m thread.
+  276 00000116         
+  277 00000116 E920 0FF0       STMFD            r0!, {r4 - r11} ; push r4 - r11
+                                                             register
+  278 0000011A F3EF 840B       MRS              r4, psplim  ; r4 = psplim
+  279 0000011E F840 4D04       STMFD            r0!, {r4}   ; push psplim
+  280 00000122                 IF               {FPU} != "SoftVFP"
+  281 00000122 F840 ED04       STMFD            r0!, {lr}   ; push dummy for fl
+                                                            ag
+  282 00000126                 ENDIF
+  283 00000126 F840 ED04       STMFD            r0!, {lr}   ; push exec_return 
+                                                            register
+  284 0000012A         
+  285 0000012A F01E 0F04       TST              lr, #0x04   ; if(!EXC_RETURN[2]
+                                                            )
+  286 0000012E BF0C            ITE              EQ
+  287 00000130 F380 8808       MSREQ            msp, r0     ; [2]=0 ==> Z=1, up
+                                                            date stack pointer 
+                                                            to MSP.
+  288 00000134 F380 8809       MSRNE            psp, r0     ; [2]=1 ==> Z=0, up
+                                                            date stack pointer 
+                                                            to PSP.
+  289 00000138         
+  290 00000138 B500            PUSH             {lr}
+  291 0000013A F7FF FFFE       BL               rt_hw_hard_fault_exception
+  292 0000013E F85D EB04       POP              {lr}
+  293 00000142         
+  294 00000142 F04E 0E04       ORR              lr, lr, #0x04
+  295 00000146 4770            BX               lr
+  296 00000148                 ENDP
+  297 00000148         
+  298 00000148                 IMPORT           rt_hw_mem_manage_exception
+  299 00000148                 EXPORT           MemManage_Handler
+  300 00000148         MemManage_Handler
+                               PROC
+  301 00000148         
+  302 00000148         ; get current context
+
+
+
+ARM Macro Assembler    Page 7 
+
+
+  303 00000148 F01E 0F04       TST              lr, #0x04   ; if(!EXC_RETURN[2]
+                                                            )
+  304 0000014C BF0C            ITE              EQ
+  305 0000014E F3EF 8008       MRSEQ            r0, msp     ; [2]=0 ==> Z=1, ge
+                                                            t fault context fro
+                                                            m handler.
+  306 00000152 F3EF 8009       MRSNE            r0, psp     ; [2]=1 ==> Z=0, ge
+                                                            t fault context fro
+                                                            m thread.
+  307 00000156         
+  308 00000156 E920 0FF0       STMFD            r0!, {r4 - r11} ; push r4 - r11
+                                                             register
+  309 0000015A F3EF 840B       MRS              r4, psplim  ; r4 = psplim
+  310 0000015E F840 4D04       STMFD            r0!, {r4}   ; push psplim
+  311 00000162                 IF               {FPU} != "SoftVFP"
+  312 00000162 F840 ED04       STMFD            r0!, {lr}   ; push dummy for fl
+                                                            ag
+  313 00000166                 ENDIF
+  314 00000166 F840 ED04       STMFD            r0!, {lr}   ; push exec_return 
+                                                            register
+  315 0000016A         
+  316 0000016A F01E 0F04       TST              lr, #0x04   ; if(!EXC_RETURN[2]
+                                                            )
+  317 0000016E BF0C            ITE              EQ
+  318 00000170 F380 8808       MSREQ            msp, r0     ; [2]=0 ==> Z=1, up
+                                                            date stack pointer 
+                                                            to MSP.
+  319 00000174 F380 8809       MSRNE            psp, r0     ; [2]=1 ==> Z=0, up
+                                                            date stack pointer 
+                                                            to PSP.
+  320 00000178         
+  321 00000178 B500            PUSH             {lr}
+  322 0000017A F7FF FFFE       BL               rt_hw_mem_manage_exception
+  323 0000017E F85D EB04       POP              {lr}
+  324 00000182         
+  325 00000182 F04E 0E04       ORR              lr, lr, #0x04
+  326 00000186 4770            BX               lr
+  327 00000188                 ENDP
+  328 00000188         
+  329 00000188         ;struct exception_stack_frame
+  330 00000188         ;{
+  331 00000188         ; rt_uint32_t r0;
+  332 00000188         ; rt_uint32_t r1;
+  333 00000188         ; rt_uint32_t r2;
+  334 00000188         ; rt_uint32_t r3;
+  335 00000188         ; rt_uint32_t r12;
+  336 00000188         ; rt_uint32_t lr;
+  337 00000188         ; rt_uint32_t pc;
+  338 00000188         ; rt_uint32_t psr;
+  339 00000188         ;};
+  340 00000188         
+  341 00000188         ;struct stack_frame
+  342 00000188         ;{
+  343 00000188         ;#if USE_FPU
+  344 00000188         ; rt_uint32_t flag;
+  345 00000188         ;#endif
+  346 00000188         ;
+  347 00000188         ;
+  348 00000188         ; rt_uint32_t r4;
+
+
+
+ARM Macro Assembler    Page 8 
+
+
+  349 00000188         ; rt_uint32_t r5;
+  350 00000188         ; rt_uint32_t r6;
+  351 00000188         ; rt_uint32_t r7;
+  352 00000188         ; rt_uint32_t r8;
+  353 00000188         ; rt_uint32_t r9;
+  354 00000188         ; rt_uint32_t r10;
+  355 00000188         ; rt_uint32_t r11;
+  356 00000188         ;
+  357 00000188         ; struct exception_stack_frame exception_stack_frame;
+  358 00000188         ; rt_uint32_t dummy;
+  359 00000188         ;};
+  360 00000188         
+  361 00000188                 IMPORT           rt_hw_do_fatal_error
+  362 00000188                 EXPORT           rt_hw_fatal_error [WEAK]
+  363 00000188         rt_hw_fatal_error
+                               PROC
+  364 00000188 B410            PUSH             {r4}        ; backup r4
+  365 0000018A F3EF 8403       MRS              r4, psr
+  366 0000018E B410            PUSH             {r4}        ; push psr
+  367 00000190 467C            MOV              r4, pc
+  368 00000192 B410            PUSH             {r4}        ; push pc
+  369 00000194 B500            PUSH             {lr}        ; push lr
+  370 00000196 F84D CD04       PUSH             {r12}       ; push r12
+  371 0000019A B40F            PUSH             {r0 - r3}   ; push r0~r3
+  372 0000019C 9C08            LDR              r4, [sp, #32] ; load old r4
+  373 0000019E E92D 0FF0       PUSH             {r4 - r11}  ; push r4~r11
+  374 000001A2 F3EF 840B       MRS              r4, psplim  ; r4 = psplim
+  375 000001A6 B410            PUSH             {r4}        ; push psplim
+  376 000001A8                 IF               {FPU} != "SoftVFP"
+  377 000001A8 B500            PUSH             {lr}        ; push dummy for fl
+                                                            ag
+  378 000001AA                 ENDIF
+  379 000001AA 4668            MOV              r0, sp
+  380 000001AC F7FF FFFE       BL               rt_hw_do_fatal_error
+  381 000001B0                 IF               {FPU} != "SoftVFP"
+  382 000001B0 BC01            POP              {r0}        ; pop dummy flag
+  383 000001B2                 ENDIF
+  384 000001B2 BC10            POP              {r4}        ; pop psplim
+  385 000001B4 F384 880B       MSR              psplim, r4  ; psplim = r4
+  386 000001B8 E8BD 0FF0       POP              {r4-r11}
+  387 000001BC BC0F            POP              {r0-r3}
+  388 000001BE F85D CB04       POP              {r12}
+  389 000001C2 F85D EB04       POP              {lr}        ;pop lr
+  390 000001C6 BC10            POP              {r4}        ;pop pc
+  391 000001C8 BC10            POP              {r4}        ;pop psr
+  392 000001CA BC10            POP              {r4}        ;pop r4
+  393 000001CC E7FE            B                .
+  394 000001CE         
+  395 000001CE         
+  396 000001CE                 ENDP
+  397 000001CE         
+  398 000001CE 00 00           ALIGN            4
+  399 000001D0         
+  400 000001D0                 END
+              00000000 
+              00000000 
+              00000000 
+              E000ED04 
+              E000ED20 
+
+
+
+ARM Macro Assembler    Page 9 
+
+
+              E000ED08 
+Command Line: --debug --xref --cpreproc --diag_suppress=9931 --cpu=Cortex-M33 -
+-fpu=FPv5-SP -o.\build\keil\obj\context_rvds.o -IE:\Software\keil_5_3_2\pack\AR
+M\CMSIS\5.7.0\Device\ARM\ARMCM33\Include -IE:\Software\keil_5_3_2\ARM\CMSIS\Inc
+lude --predefine="__MICROLIB SETA 1" --predefine="__UVISION_VERSION SETA 532" -
+-predefine="ARMCM33_DSP_FP SETA 1" --cpreproc_opts=--target=arm-arm-none-eabi,-
+mcpu=cortex-m33,-mfpu=fpv5-sp-d16,-mfloat-abi=hard,-D__UVISION_VERSION=532,-DAR
+MCM33_DSP_FP --list=.\build\keil\list\context_rvds.lst ..\..\..\..\..\..\..\sfv
+.25_sdk\sv_sdk-2.5\sv_sdk-2.5\rtos\rtthread\libcpu\arm\cortex-m33\context_rvds.
+S
+
+
+
+ARM Macro Assembler    Page 1 Alphabetic symbol ordering
+Relocatable symbols
+
+.text 00000000
+
+Symbol: .text
+   Definitions
+      At line 26 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      None
+Comment: .text unused
+HardFault_Handler 00000108
+
+Symbol: HardFault_Handler
+   Definitions
+      At line 269 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 268 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: HardFault_Handler used once
+MemManage_Handler 00000148
+
+Symbol: MemManage_Handler
+   Definitions
+      At line 300 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 299 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: MemManage_Handler used once
+PendSV_Handler 00000030
+
+Symbol: PendSV_Handler
+   Definitions
+      At line 95 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 96 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: PendSV_Handler used once
+_reswitch 00000022
+
+Symbol: _reswitch
+   Definitions
+      At line 82 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 75 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: _reswitch used once
+pendsv_exit 000000A0
+
+Symbol: pendsv_exit
+   Definitions
+      At line 183 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 122 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: pendsv_exit used once
+
+
+
+ARM Macro Assembler    Page 2 Alphabetic symbol ordering
+Relocatable symbols
+
+rt_hw_cfg_pendsv_pri 000000AA
+
+Symbol: rt_hw_cfg_pendsv_pri
+   Definitions
+      At line 191 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 192 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: rt_hw_cfg_pendsv_pri used once
+rt_hw_context_switch 0000000E
+
+Symbol: rt_hw_context_switch
+   Definitions
+      At line 66 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 67 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: rt_hw_context_switch used once
+rt_hw_context_switch_interrupt 0000000E
+
+Symbol: rt_hw_context_switch_interrupt
+   Definitions
+      At line 64 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 65 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: rt_hw_context_switch_interrupt used once
+rt_hw_context_switch_to 000000BC
+
+Symbol: rt_hw_context_switch_to
+   Definitions
+      At line 207 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 208 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: rt_hw_context_switch_to used once
+rt_hw_cpu_idle 00000104
+
+Symbol: rt_hw_cpu_idle
+   Definitions
+      At line 262 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 261 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: rt_hw_cpu_idle used once
+rt_hw_fatal_error 00000188
+
+Symbol: rt_hw_fatal_error
+   Definitions
+      At line 363 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 362 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+
+
+
+ARM Macro Assembler    Page 3 Alphabetic symbol ordering
+Relocatable symbols
+
+Comment: rt_hw_fatal_error used once
+rt_hw_interrupt_disable 00000000
+
+Symbol: rt_hw_interrupt_disable
+   Definitions
+      At line 43 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 44 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: rt_hw_interrupt_disable used once
+rt_hw_interrupt_enable 00000008
+
+Symbol: rt_hw_interrupt_enable
+   Definitions
+      At line 53 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 54 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: rt_hw_interrupt_enable used once
+rt_hw_interrupt_thread_switch 00000102
+
+Symbol: rt_hw_interrupt_thread_switch
+   Definitions
+      At line 256 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 257 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: rt_hw_interrupt_thread_switch used once
+switch_to_thread 00000076
+
+Symbol: switch_to_thread
+   Definitions
+      At line 156 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 130 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: switch_to_thread used once
+thread_switch_next 00000036
+
+Symbol: thread_switch_next
+   Definitions
+      At line 118 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      None
+Comment: thread_switch_next unused
+17 symbols
+
+
+
+ARM Macro Assembler    Page 1 Alphabetic symbol ordering
+Absolute symbols
+
+NVIC_INT_CTRL E000ED04
+
+Symbol: NVIC_INT_CTRL
+   Definitions
+      At line 21 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 86 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+      At line 238 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+
+NVIC_PENDSVSET 10000000
+
+Symbol: NVIC_PENDSVSET
+   Definitions
+      At line 24 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 87 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+      At line 239 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+
+NVIC_PENDSV_PRI 00FF0000
+
+Symbol: NVIC_PENDSV_PRI
+   Definitions
+      At line 23 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 195 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+      At line 232 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+
+NVIC_SYSPRI2 E000ED20
+
+Symbol: NVIC_SYSPRI2
+   Definitions
+      At line 22 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 194 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+      At line 231 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+
+SCB_VTOR E000ED08
+
+Symbol: SCB_VTOR
+   Definitions
+      At line 20 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 243 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: SCB_VTOR used once
+5 symbols
+
+
+
+ARM Macro Assembler    Page 1 Alphabetic symbol ordering
+External symbols
+
+rt_hw_do_fatal_error 00000000
+
+Symbol: rt_hw_do_fatal_error
+   Definitions
+      At line 361 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 380 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: rt_hw_do_fatal_error used once
+rt_hw_hard_fault_exception 00000000
+
+Symbol: rt_hw_hard_fault_exception
+   Definitions
+      At line 267 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 291 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: rt_hw_hard_fault_exception used once
+rt_hw_mem_manage_exception 00000000
+
+Symbol: rt_hw_mem_manage_exception
+   Definitions
+      At line 298 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 322 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+Comment: rt_hw_mem_manage_exception used once
+rt_interrupt_from_thread 00000000
+
+Symbol: rt_interrupt_from_thread
+   Definitions
+      At line 32 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 79 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+      At line 128 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+      At line 221 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+
+rt_interrupt_to_thread 00000000
+
+Symbol: rt_interrupt_to_thread
+   Definitions
+      At line 33 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 83 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+      At line 157 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+      At line 210 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+
+rt_thread_switch_interrupt_flag 00000000
+
+
+
+ARM Macro Assembler    Page 2 Alphabetic symbol ordering
+External symbols
+
+
+Symbol: rt_thread_switch_interrupt_flag
+   Definitions
+      At line 31 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+   Uses
+      At line 72 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\sv
+_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+      At line 120 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+      At line 226 in file ..\\..\\..\\..\\..\\..\\..\\sfv.25_sdk\\sv_sdk-2.5\\s
+v_sdk-2.5\\rtos\\rtthread\\libcpu\\arm\\cortex-m33\\context_rvds.S
+
+6 symbols
+368 symbols in table
