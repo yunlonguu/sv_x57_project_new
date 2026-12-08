@@ -1,3 +1,0 @@
-The choice symbol LCD_USING_HTM_H070A20_RGB_A01 (defined at D:\work\personal\SICHE\006_\sfv.25_sdk\sv_sdk-2.5\sv_sdk-2.5/customer/boards/Kconfig_lcd:340) was selected (set =y),
-but no symbol ended
-up as the choice selection. Check these unsatisfied dependencies: BSP_USING_BUILTIN_LCD (=n). 

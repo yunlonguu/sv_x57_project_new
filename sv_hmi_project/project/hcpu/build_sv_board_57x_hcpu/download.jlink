@@ -1,8 +1,0 @@
-si SWD
-speed 10000
-r
-loadbin acpu\acpu.bin 0x14320000
-loadbin bootloader\bootloader.bin 0x14010000
-loadbin main.bin 0x14020000
-loadbin ftab\ftab.bin 0x14000000
-exit

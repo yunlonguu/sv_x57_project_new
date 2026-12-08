@@ -1,5 +1,0 @@
-VGLITE_CONT_MEM_SIZE (defined at D:/work/personal/SICHE/006_/sfv.25_sdk/sv_sdk-2.5/sv_sdk-2.5/external/vglite/Kconfig:9) was assigned the value '256' but got the value ''. Check these unsatisfied dependencies: USING_VGLITE (=n). 
-VGLITE_CMD_BUF_SIZE_KB (defined at D:/work/personal/SICHE/006_/sfv.25_sdk/sv_sdk-2.5/sv_sdk-2.5/external/vglite/Kconfig:18) was assigned the value '32' but got the value ''. Check these unsatisfied dependencies: USING_VGLITE (=n). 
-VGLITE_TESS_WIDTH (defined at D:/work/personal/SICHE/006_/sfv.25_sdk/sv_sdk-2.5/sv_sdk-2.5/external/vglite/Kconfig:24) was assigned the value '226' but got the value ''. Check these unsatisfied dependencies: USING_VGLITE (=n). 
-VGLITE_TESS_HEIGHT (defined at D:/work/personal/SICHE/006_/sfv.25_sdk/sv_sdk-2.5/sv_sdk-2.5/external/vglite/Kconfig:31) was assigned the value '226' but got the value ''. Check these unsatisfied dependencies: USING_VGLITE (=n). 
-DRV_EPIC_ARC_MASK_VGLITE (defined at D:/work/personal/SICHE/006_/sfv.25_sdk/sv_sdk-2.5/sv_sdk-2.5/customer/boards/Kconfig_drv:328) was assigned the value 'y' but got the value 'n'. Check these unsatisfied dependencies: SOC_SF32LB58X (=n). 

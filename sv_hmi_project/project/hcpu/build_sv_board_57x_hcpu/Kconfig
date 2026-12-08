@@ -1,5 +1,0 @@
-source "D:/work/personal/SICHE/006_/sv_show_demo/sifi_58/trunk/sv_x57_project_new/sv_board/sv_board_57x/hcpu/Kconfig.board"
-source "$SIFLI_SDK/Kconfig.v2"
-source "$SIFLI_SDK/customer/boards/Kconfig.v2"
-osource "D:/work/personal/SICHE/006_/sv_show_demo/sifi_58/trunk/sv_x57_project_new/sv_hmi_project/project/hcpu/sf-pkgs/Kconfig.conandeps"
-source "D:/work/personal/SICHE/006_/sv_show_demo/sifi_58/trunk/sv_x57_project_new/sv_hmi_project/project/hcpu/Kconfig.proj"

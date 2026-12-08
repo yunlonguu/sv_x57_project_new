@@ -1,3 +1,7 @@
 
 # Local build state
 .sconsign.dblite
+
+*.pyc
+
+sv_hmi_project/project/hcpu/build_sv_board_57x_hcpu/
