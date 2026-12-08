@@ -16,7 +16,7 @@
  * 页面创建时一次性解码成 lv_img_dsc_t 常驻 PSRAM, 左右共用一份。
  */
 static lv_img_dsc_t *s_ptr_dsc   = NULL;  /* img_ui_7_11x43.bin    指针 */
-static lv_img_dsc_t *s_arc_dsc   = NULL;  /* img_ui_37_226x226.bin 圆弧纹理 */
+static lv_img_dsc_t *s_arc_dsc   = NULL;  /* img_ui_37_226x226.ezip 圆弧纹理 */
 static lv_img_dsc_t *s_bg_dsc    = NULL;  /* img_ui_34_800x384.ezip 背景大图 */
 static lv_img_dsc_t *s_dial_a_dsc = NULL; /* img_ui_32_226x226.ezip 表盘A (left/right_rpm_b 共用) */
 static lv_img_dsc_t *s_dial_b_dsc = NULL; /* img_ui_40_226x226.ezip 表盘B (image_16/copy1 共用) */
@@ -43,7 +43,7 @@ void two_point_page_create(lv_obj_t * parent)
 
     /* 圆弧纹理是 style arc_img_src(非 lv_img 控件), 需在 create 开头预加载;
        背景/指针在各自 lv_img 控件创建处用 hmi_img_load_and_set */
-    (void)app_ui_optimize_img_preload(&s_arc_dsc, "/RES/img_ui_37_226x226.bin");
+    (void)app_ui_optimize_img_preload(&s_arc_dsc, "/RES/img_ui_37_226x226.ezip");
 
     /* ===== 父容器 (parent) ===== */
     lv_obj_set_scrollbar_mode(parent, LV_SCROLLBAR_MODE_OFF);

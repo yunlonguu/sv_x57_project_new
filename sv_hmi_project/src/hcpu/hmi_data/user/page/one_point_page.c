@@ -13,7 +13,7 @@
  * 指针 / 圆弧纹理每 16ms 随指针扫角重绘, 用 dsc 避免每帧路径解码。
  */
 static lv_img_dsc_t *s_ptr_dsc = NULL;   /* img_img_pointer_55.bin  指针 */
-static lv_img_dsc_t *s_arc_dsc = NULL;   /* img_img_halo_496x496.bin 圆弧纹理 */
+static lv_img_dsc_t *s_arc_dsc = NULL;   /* img_img_halo_496x496.ezip 圆弧纹理 */
 static lv_img_dsc_t *s_bg_dsc  = NULL;   /* img_bg_RGB32.ezip 背景大图 */
 
 /**
@@ -38,7 +38,7 @@ void one_point_page_create(lv_obj_t * parent)
 
     /* 圆弧纹理是 style arc_img_src(非 lv_img 控件), 需在 create 开头预加载;
        背景/指针在各自 lv_img 控件创建处用 hmi_img_load_and_set */
-    (void)app_ui_optimize_img_preload(&s_arc_dsc, "/RES/img_img_halo_496x496.bin");
+    (void)app_ui_optimize_img_preload(&s_arc_dsc, "/RES/img_img_halo_496x496.ezip");
 
     /* ===== 父容器 (parent) ===== */
     lv_obj_set_scrollbar_mode(parent, LV_SCROLLBAR_MODE_OFF);

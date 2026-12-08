@@ -14,5 +14,9 @@ AddFTAB(SIFLI_SDK, rtconfig.CHIP)
 
 
 
+# Build the FAT resources and register their partition-derived download address.
+fs_bin = FileSystemBuild(os.path.abspath("../../../disk"), env)
+AddCustomImg("fs_root", bin=[fs_bin])
+
 GenDownloadScript(env)
 
