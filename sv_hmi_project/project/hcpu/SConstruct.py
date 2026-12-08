@@ -16,12 +16,16 @@ def create_env(proj_path = None):
     lcpu_proj_name = 'lcpu'
     AddChildProj(lcpu_proj_name, lcpu_proj_path, True, core="LCPU")
 
-    if GetDepend('SOC_SF32LB57X') or GetDepend('SOC_SF32LB58X'):
-            if proj_path:
-                acpu_proj_path = os.path.join(proj_path, '../acpu')
-            else:
-                acpu_proj_path = '../acpu'
-            AddChildProj('acpu', acpu_proj_path, False, core="ACPU")
+    # Run the EPIC render-list backend on ACPU only in dual-core HCPU mode.
+    if GetDepend('DRV_EPIC_NEW_API_DUAL_CORE_HCPU'):
+        project_root = proj_path if proj_path else GetCurrentDir()
+        acpu_proj_path = os.path.join(project_root, '../acpu')
+        partition_table = os.path.join(project_root, GetBoardName(), 'ptab.json')
+        if not os.path.isfile(partition_table):
+            board_path, _ = GetBoardPath(GetBoardName())
+            partition_table = os.path.join(board_path, 'ptab.json')
+        AddChildProj('acpu', acpu_proj_path, False,
+                     shared_option={'PARTITION_TABLE': partition_table}, core="ACPU")
             
     if proj_path is None:
         # 使用本工程自带的 boot_loader（独立于 SDK）

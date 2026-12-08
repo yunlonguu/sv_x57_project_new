@@ -175,15 +175,18 @@ const sv_bsp_lcd_board_cfg_t *sv_bsp_lcd_get_board_cfg(void)
 sv_lcd_err_t sv_bsp_lcd_config(sv_bsp_lcd_default_cfg_t *lcd_cfg)
 {
     sv_lcd_err_t        ret         = SV_LCD_OK;
+#if !SV_USE_SDK_LCD_CONFIG
     sv_io_in_err_t      gpio_ret    = SV_IO_IN_OK;
     sv_uint8_t          i;
     sv_uint8_t          j;
+#endif
 
     /* --- 参数校验 --- */
     if (lcd_cfg == SV_NULL) {
         return SV_LCD_ERROR_PARAM;
     }
 
+#if !SV_USE_SDK_LCD_CONFIG
     /* ==================================================================
      * 步骤①a: LCD 管脚初始化
      * 遍历 LCD 通道表，按 interface 查引脚映射表并逐引脚 hal_gpio_init()
@@ -250,6 +253,7 @@ sv_lcd_err_t sv_bsp_lcd_config(sv_bsp_lcd_default_cfg_t *lcd_cfg)
         }
     }
 #endif
+#endif /* !SV_USE_SDK_LCD_CONFIG */
     /* ==================================================================
      * 步骤②: HAL 层 LCD 初始化
      * ================================================================== */
@@ -265,6 +269,7 @@ sv_lcd_err_t sv_bsp_lcd_config(sv_bsp_lcd_default_cfg_t *lcd_cfg)
         }
     }
 
+#if !SV_USE_SDK_LCD_CONFIG
     /* ==================================================================
      * 步骤③: 解码器初始化
      * 遍历 lcd_cfg 中已使能的视频通道，按解码器类型调用对应初始化函数
@@ -312,6 +317,8 @@ sv_lcd_err_t sv_bsp_lcd_config(sv_bsp_lcd_default_cfg_t *lcd_cfg)
             }
         }
     }
+
+#endif /* !SV_USE_SDK_LCD_CONFIG */
 
     s_lcd_initialized = SV_TRUE;
     return SV_LCD_OK;

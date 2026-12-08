@@ -5,3 +5,5 @@
 *.pyc
 
 sv_hmi_project/project/hcpu/build_sv_board_57x_hcpu/
+
+sv_hmi_project/project/hcpu/build_dpi-hdk_lb57eybbn6_n16_dpi_hcpu/

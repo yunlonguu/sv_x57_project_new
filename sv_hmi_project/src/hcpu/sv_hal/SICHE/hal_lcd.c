@@ -222,6 +222,7 @@ sv_lcd_err_t hal_lcd_video_close(sv_lcd_video_ch_t video_ch)
  * @note 57x SDK 标准板使用 PA11/GPTIM2_CH2/pwmt2 CH2，板级已注册 lcdlight。
  *       此处只调用 SDK 设备，不直接操作 GPIO。
  */
+#if !SV_USE_SDK_LCD_CONFIG
 static void sv_hal_lcd_set_brightness(LCDC_HandleTypeDef *hlcdc, uint8_t bright)
 {
     rt_device_t bl_dev;        /* SDK 背光设备句柄 */
@@ -835,6 +836,7 @@ LCD_DRIVER_EXPORT2(sv_lcd_mipi,          /* 驱动名称 */
 #endif /* (SV_BOARD_LCD_TYPE == 3) */
 
 #endif /* (SV_BOARD_LCD_TYPE == 1) */
+#endif /* !SV_USE_SDK_LCD_CONFIG */
 
 /* ========================================================================
  * LCD / TP 板级控制 (SF32LB57X)

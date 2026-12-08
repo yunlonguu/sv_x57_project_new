@@ -38,6 +38,11 @@
 #include "common_lcd.h"   /* 引入 SV_LCD_IF_xxx / SV_LCD_FORMAT_xxx / SV_VIDEO_xxx 等枚举常量 */
 #include "hal_i2c.h"      /* 引入 SV_HAL_I2C_CHANNEL_xxx 等 HAL 通道枚举 */
 
+/** @brief 1: use SDK panel driver and pinmux; 0: use application LCD/video setup. */
+#ifndef SV_USE_SDK_LCD_CONFIG
+#define SV_USE_SDK_LCD_CONFIG       1
+#endif
+
 #define SV_LCD_BOARD_TYPE_CFG       SV_LCD_IF_RGB              /* 板载 LCD 类型(取 sv_lcd_interface_t): RGB 屏 */
 #define SV_TOUCH_TYPE_CFG           SV_TOUCH_TYPE_GT911        /* 板载触摸: GT911 */
 #define SV_BOARD_TOUCH_TYPE         SV_TOUCH_TYPE_GT911        /* sv_gt911.c 实际判断的宏 */
