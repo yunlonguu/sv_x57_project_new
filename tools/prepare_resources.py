@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HCPU = ROOT / "sv_hmi_project/project/hcpu"
 USER = ROOT / "sv_hmi_project/src/hcpu/hmi_data/user"
 IMAGES = USER / "images"
-BOARD = "dpi-hdk_lb57eybbn6_n16_dpi_hcpu"
+BOARD = "sv_board_57x_hcpu"
 
 
 def run(command, cwd):
@@ -60,9 +60,13 @@ def main():
     for tool in (encoder, mkfat):
         if not tool.is_file():
             raise RuntimeError(f"SDK tool missing: {tool}")
-    partition = HCPU / BOARD / "ptab.json"
-    if not partition.is_file():
-        partition = sdk / "customer/boards" / BOARD.removesuffix("_hcpu") / "ptab.json"
+    # Use the project overrides before the custom board's default layout.
+    candidates = (HCPU / BOARD / "ptab.json",
+                  HCPU / "sf32lb57x/ptab.json",
+                  ROOT / "sv_board" / BOARD.removesuffix("_hcpu") / "ptab.json")
+    partition = next((p for p in candidates if p.is_file()), None)
+    if partition is None:
+        raise RuntimeError(f"No partition table for {BOARD}: {candidates}")
     regions = [region for memory in json.loads(partition.read_text())
                for region in memory.get("regions", [])
                if "FS_REGION" in region.get("tags", [])]
